@@ -108,7 +108,7 @@ MediScan/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/mediscan.git
+git clone https://github.com/Kushwanthbyragoni/MediScan.git
 cd mediscan
 ```
 

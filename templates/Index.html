@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediScan — Diabetic Retinopathy Detection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Design Tokens ─────────────────────────────────────────────────── */
+    :root {
+      --bg:        #050d1a;
+      --surface:   #0b1829;
+      --surface2:  #0f2035;
+      --border:    rgba(255,255,255,0.07);
+      --teal:      #00c9a7;
+      --teal-dim:  rgba(0,201,167,0.12);
+      --teal-glow: rgba(0,201,167,0.25);
+      --red:       #ff4d6d;
+      --red-dim:   rgba(255,77,109,0.12);
+      --text:      #e8f0fe;
+      --muted:     #7a8ea8;
+      --font-head: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --radius:    16px;
+      --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* ── Reset & Base ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Grid background ───────────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,201,167,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,201,167,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Radial glow top-left ──────────────────────────────────────────── */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px; left: -200px;
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(0,201,167,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Navigation ────────────────────────────────────────────────────── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 60px;
+      background: rgba(5,13,26,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .nav-logo-icon {
+      width: 36px; height: 36px;
+      background: var(--teal);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+
+    .nav-logo-text {
+      font-family: var(--font-head);
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .nav-logo-text span { color: var(--teal); }
+
+    .nav-links {
+      display: flex;
+      gap: 36px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: 0.3px;
+      transition: color var(--transition);
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    /* ── Hero ──────────────────────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 100px 60px 60px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--teal-dim);
+      border: 1px solid rgba(0,201,167,0.2);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--teal);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--teal);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--teal);
+      animation: pulse 2s ease infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    h1 {
+      font-family: var(--font-head);
+      font-size: clamp(32px, 4.5vw, 56px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -1.5px;
+      color: var(--text);
+      max-width: 700px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    h1 span {
+      color: var(--teal);
+      position: relative;
+    }
+
+    .hero-sub {
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 520px;
+      margin-top: 20px;
+      font-weight: 300;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    /* ── Scanner section ───────────────────────────────────────────────── */
+    #scanner {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 24px 100px;
+    }
+
+    .scanner-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 48px;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+
+    /* ── Upload Zone ───────────────────────────────────────────────────── */
+    .upload-zone {
+      border: 2px dashed rgba(0,201,167,0.25);
+      border-radius: var(--radius);
+      padding: 60px 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative;
+      background: rgba(0,201,167,0.02);
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: var(--teal);
+      background: var(--teal-dim);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      width: 64px; height: 64px;
+      background: var(--teal-dim);
+      border: 1px solid rgba(0,201,167,0.2);
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 28px;
+      transition: transform var(--transition);
+    }
+
+    .upload-zone:hover .upload-icon { transform: translateY(-4px); }
+
+    .upload-title {
+      font-family: var(--font-head);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .upload-sub {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .upload-sub span {
+      color: var(--teal);
+      font-weight: 500;
+    }
+
+    /* ── Image preview ─────────────────────────────────────────────────── */
+    #preview-wrap {
+      display: none;
+      margin-top: 28px;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+
+    #preview-img {
+      width: 100%;
+      max-height: 340px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .preview-overlay {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      background: linear-gradient(transparent, rgba(5,13,26,0.9));
+      padding: 24px 20px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #preview-name {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .btn-change {
+      font-size: 12px;
+      color: var(--teal);
+      background: var(--teal-dim);
+      border: 1px solid rgba(0,201,167,0.2);
+      border-radius: 8px;
+      padding: 5px 12px;
+      cursor: pointer;
+      font-family: var(--font-body);
+      transition: all var(--transition);
+    }
+
+    .btn-change:hover { background: rgba(0,201,167,0.2); }
+
+    /* ── Analyze Button ────────────────────────────────────────────────── */
+    #analyze-btn {
+      width: 100%;
+      margin-top: 24px;
+      padding: 18px;
+      background: var(--teal);
+      color: #050d1a;
+      font-family: var(--font-head);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #analyze-btn:hover:not(:disabled) {
+      background: #00e0ba;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0,201,167,0.3);
+    }
+
+    #analyze-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    #analyze-btn.loading {
+      pointer-events: none;
+    }
+
+    /* ── Loader ────────────────────────────────────────────────────────── */
+    .spinner {
+      display: none;
+      width: 20px; height: 20px;
+      border: 3px solid rgba(5,13,26,0.3);
+      border-top-color: #050d1a;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result Card ───────────────────────────────────────────────────── */
+    #result-card {
+      display: none;
+      margin-top: 32px;
+      border-radius: var(--radius);
+      padding: 32px;
+      border: 1px solid;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    #result-card.normal {
+      background: rgba(0,201,167,0.06);
+      border-color: rgba(0,201,167,0.25);
+    }
+
+    #result-card.dr {
+      background: rgba(255,77,109,0.06);
+      border-color: rgba(255,77,109,0.25);
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .result-icon {
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .normal .result-icon { background: var(--teal-dim); }
+    .dr     .result-icon { background: var(--red-dim);  }
+
+    .result-label {
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .normal .result-label { color: var(--teal); }
+    .dr     .result-label { color: var(--red);  }
+
+    .result-title {
+      font-family: var(--font-head);
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    /* ── Confidence Bar ────────────────────────────────────────────────── */
+    .conf-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .conf-label strong {
+      font-family: var(--font-head);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .normal .conf-label strong { color: var(--teal); }
+    .dr     .conf-label strong { color: var(--red);  }
+
+    .conf-bar-bg {
+      height: 8px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+
+    .conf-bar-fill {
+      height: 100%;
+      border-radius: 100px;
+      transition: width 1s cubic-bezier(0.4,0,0.2,1);
+      width: 0%;
+    }
+
+    .normal .conf-bar-fill { background: linear-gradient(90deg, #00c9a7, #00e0ba); }
+    .dr     .conf-bar-fill { background: linear-gradient(90deg, #ff4d6d, #ff7a92); }
+
+    /* ── Result note ───────────────────────────────────────────────────── */
+    .result-note {
+      margin-top: 20px;
+      padding: 14px 18px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .result-note strong { color: var(--text); }
+
+    /* ── Disclaimer ────────────────────────────────────────────────────── */
+    .disclaimer {
+      margin-top: 24px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      opacity: 0.7;
+    }
+
+    /* ── Stats row ─────────────────────────────────────────────────────── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      max-width: 860px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: center;
+      animation: fadeUp 0.6s 0.4s ease both;
+    }
+
+    .stat-num {
+      font-family: var(--font-head);
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--teal);
+      letter-spacing: -1px;
+    }
+
+    .stat-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* ── About Section ─────────────────────────────────────────────────── */
+    #about {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto 100px;
+      padding: 0 24px;
+    }
+
+    .section-tag {
+      font-family: var(--font-head);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-family: var(--font-head);
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: var(--text);
+      margin-bottom: 48px;
+      line-height: 1.15;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .about-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      transition: border-color var(--transition), transform var(--transition);
+    }
+
+    .about-card:hover {
+      border-color: rgba(0,201,167,0.25);
+      transform: translateY(-4px);
+    }
+
+    .about-card:first-child {
+      grid-column: 1 / -1;
+    }
+
+    .about-icon {
+      font-size: 28px;
+      margin-bottom: 16px;
+    }
+
+    .about-card-title {
+      font-family: var(--font-head);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .about-card-body {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    /* Placeholder text styling */
+    .placeholder-text {
+      font-size: 14px;
+      color: rgba(122,142,168,0.4);
+      font-style: italic;
+      border: 1px dashed rgba(122,142,168,0.2);
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    /* ── Team Section ──────────────────────────────────────────────────── */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .team-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 16px;
+      text-align: center;
+      transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+      cursor: pointer;
+      text-decoration: none;
+      display: block;
+    }
+
+    .team-card:hover {
+      border-color: rgba(0,201,167,0.4);
+      transform: translateY(-6px);
+      box-shadow: 0 16px 40px rgba(0,201,167,0.12);
+    }
+
+    .team-card .linkedin-hint {
+      display: none;
+      font-size: 11px;
+      color: var(--teal);
+      margin-top: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .team-card:hover .linkedin-hint {
+      display: block;
+    }
+
+    .team-avatar {
+      width: 60px; height: 60px;
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      transition: border-color var(--transition);
+    }
+
+    .team-card:hover .team-avatar {
+      border-color: var(--teal);
+    }
+
+    .team-name {
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .team-role {
+      font-size: 11px;
+      color: var(--teal);
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+
+    .team-bio {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ── Footer ────────────────────────────────────────────────────────── */
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 40px 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-logo {
+      font-family: var(--font-head);
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .footer-logo span { color: var(--teal); }
+
+    .footer-copy {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ── Animations ────────────────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0);    }
+    }
+
+    /* ── Error state ───────────────────────────────────────────────────── */
+    #error-msg {
+      display: none;
+      margin-top: 16px;
+      padding: 14px 18px;
+      background: rgba(255,77,109,0.08);
+      border: 1px solid rgba(255,77,109,0.2);
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--red);
+    }
+
+    /* ── Responsive ────────────────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      nav { padding: 16px 24px; }
+      .nav-links { display: none; }
+      .hero { padding: 60px 24px 40px; }
+      .scanner-card { padding: 28px 20px; }
+      .stats-row { grid-template-columns: 1fr; }
+      .about-grid { grid-template-columns: 1fr; }
+      .about-card:first-child { grid-column: auto; }
+      .team-grid { grid-template-columns: repeat(2, 1fr); }
+      footer { flex-direction: column; gap: 12px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── NAV ──────────────────────────────────────────────────────────── -->
+  <nav>
+    <a class="nav-logo" href="#">
+      <div class="nav-logo-icon">🔬</div>
+      <span class="nav-logo-text">Medi<span>Scan</span></span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#scanner">Scanner</a></li>
+      <li><a href="#about">About</a></li>
+    </ul>
+  </nav>
+
+  <!-- ── HERO ─────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-badge">AI-Powered Retinal Analysis</div>
+    <h1>Detect <span>Diabetic Retinopathy</span> Instantly</h1>
+    <p class="hero-sub">
+      Upload a retinal fundus image and our deep learning model will analyze it for signs of diabetic retinopathy in seconds.
+    </p>
+  </section>
+
+  <!-- ── SCANNER ───────────────────────────────────────────────────────── -->
+  <section id="scanner">
+    <div class="scanner-card">
+
+      <!-- Upload zone -->
+      <div class="upload-zone" id="upload-zone">
+        <input type="file" id="file-input" accept="image/*" />
+        <div class="upload-icon">🏥</div>
+        <div class="upload-title">Drop retinal image here</div>
+        <p class="upload-sub">or <span>click to browse</span> &nbsp;·&nbsp; JPG, PNG, TIFF supported</p>
+      </div>
+
+      <!-- Image preview -->
+      <div id="preview-wrap">
+        <img id="preview-img" src="" alt="Preview" />
+        <div class="preview-overlay">
+          <span id="preview-name">image.jpg</span>
+          <button class="btn-change" onclick="resetUpload()">Change image</button>
+        </div>
+      </div>
+
+      <!-- Analyze button -->
+      <button id="analyze-btn" disabled onclick="analyzeImage()">
+        <span id="btn-text">Select an image to analyze</span>
+        <div class="spinner" id="btn-spinner"></div>
+      </button>
+
+      <!-- Error -->
+      <div id="error-msg"></div>
+
+      <!-- Result card -->
+      <div id="result-card">
+        <div class="result-header">
+          <div class="result-icon" id="result-icon"></div>
+          <div>
+            <div class="result-label" id="result-label"></div>
+            <div class="result-title" id="result-title"></div>
+          </div>
+        </div>
+        <div class="conf-label">
+          <span>Model Confidence</span>
+          <strong id="conf-pct"></strong>
+        </div>
+        <div class="conf-bar-bg">
+          <div class="conf-bar-fill" id="conf-bar"></div>
+        </div>
+        <div class="result-note" id="result-note"></div>
+      </div>
+
+      <p class="disclaimer">
+        ⚠️ This tool is for educational and screening purposes only. Always consult a qualified ophthalmologist for clinical diagnosis.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── STATS ─────────────────────────────────────────────────────────── -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num">93%+</div>
+      <div class="stat-desc">Model Accuracy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">&lt; 2s</div>
+      <div class="stat-desc">Analysis Time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">2</div>
+      <div class="stat-desc">Classes Detected</div>
+    </div>
+  </div>
+
+  <!-- ── ABOUT ──────────────────────────────────────────────────────────── -->
+  <section id="about">
+    <div class="section-tag">About the Project</div>
+    <div class="section-title">Built to make screening<br/>more accessible</div>
+
+    <div class="about-grid">
+
+      <!-- Card 1: Project overview (full width) -->
+      <div class="about-card">
+        <div class="about-icon">🧠</div>
+        <div class="about-card-title">Project Overview</div>
+        <div class="about-card-body">
+          <p class="placeholder-text">MediScan is an AI-powered web application designed to assist in the early detection of Diabetic Retinopathy — a leading cause of blindness affecting millions of diabetic patients worldwide. Early diagnosis is critical, yet access to specialist ophthalmologists remains limited in many regions, causing dangerous delays in treatment. MediScan bridges this gap by allowing users to upload a retinal fundus image and receive an instant AI-driven screening result — Normal or Diabetic Retinopathy — along with a confidence score. Built with TensorFlow, Flask, and a clean web interface, the system makes retinal screening faster, more accessible, and scalable beyond traditional clinical settings.</p>
+        </div>
+      </div>
+
+      <!-- Card 2: Model architecture -->
+      <div class="about-card">
+        <div class="about-icon">⚙️</div>
+        <div class="about-card-title">Model Architecture</div>
+        <div class="about-card-body">
+          <p class="placeholder-text">Built a custom 3-block CNN using TensorFlow/Keras with Conv2D layers (32→64→128 filters), BatchNormalization, MaxPooling, and a Dense(128) + Dropout(0.5) head with sigmoid output for binary classification. Trained on a retinal fundus image dataset (2,076 train / 531 valid / 231 test images) split into DR and No_DR classes using ImageDataGenerator with augmentation (rotation, zoom, flip, shift). Optimized with Adam (lr=0.0001), binary crossentropy loss, EarlyStopping (patience=10), and ModelCheckpoint saving the best weights. Achieved 93% test accuracy with 90%+ confidence on individual predictions.</p>
+        </div>
+      </div>
+
+      <!-- Card 3: Tech stack -->
+      <div class="about-card">
+        <div class="about-icon">🛠️</div>
+        <div class="about-card-title">Tech Stack</div>
+        <div class="about-card-body">
+          <p class="placeholder-text"> · Python · TensorFlow/Keras · CNN  · NumPy · OpenCV · scikit-learn · Matplotlib · Seaborn · Adam Optimizer · Binary Classification · Flask · HTML · CSS · JavaScript · API </p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Team -->
+    <div style="margin-top: 60px;">
+      <div class="section-tag">The Team</div>
+      <div class="section-title" style="font-size: 28px; margin-bottom: 28px;">Who built this</div>
+      <div class="team-grid">
+
+        <!-- ✏️ PASTE LINKEDIN LINKS BELOW — replace # with actual URL -->
+        <a class="team-card" href="https://www.linkedin.com/in/kushwanth-byragoni-a605a427b" target="_blank" rel="noopener">
+          <div class="team-avatar">👨‍💻</div>
+          <div class="team-name">Kushwanth Byragoni</div>
+          <div class="team-role">Frontend Developer</div>
+          <div class="linkedin-hint">View LinkedIn →</div>
+        </a>
+
+        <a class="team-card" href="https://www.linkedin.com/in/abhinav-gaddam-b555652a8/" target="_blank" rel="noopener">
+          <div class="team-avatar">👨‍💻</div>
+          <div class="team-name">Abhinav Gaddam</div>
+          <div class="team-role">Research Analysis & Dataset</div>
+          <div class="linkedin-hint">View LinkedIn →</div>
+        </a>
+
+        <a class="team-card" href="https://www.linkedin.com/in/pavan-kalyan-katharashala-b52b092b8/" target="_blank" rel="noopener">
+          <div class="team-avatar">👨‍🔬</div>
+          <div class="team-name">Pavan Kalyan Katharashala</div>
+          <div class="team-role">Team Lead & ML Engineer</div>
+          <div class="linkedin-hint">View LinkedIn →</div>
+        </a>
+
+        <a class="team-card" href="https://www.linkedin.com/in/chanakya-kadidela-774a86292/" target="_blank" rel="noopener">
+          <div class="team-avatar">👨‍💻</div>
+          <div class="team-name">Chanakya Kadidela</div>
+          <div class="team-role">Backend Developer</div>
+          <div class="linkedin-hint">View LinkedIn →</div>
+        </a>
+
+        <a class="team-card" href="https://www.linkedin.com/in/manogna-sadula-086426295/" target="_blank" rel="noopener">
+          <div class="team-avatar">👩‍💻</div>
+          <div class="team-name">Manogna Sadula</div>
+          <div class="team-role">Data Engineer</div>
+          <div class="linkedin-hint">View LinkedIn →</div>
+        </a>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ─────────────────────────────────────────────────────────── -->
+  <footer>
+    <div class="footer-logo">Medi<span>Scan</span></div>
+    <div class="footer-copy">Built with TensorFlow · Flask · Vanilla JS</div>
+  </footer>
+
+  <!-- ── JS ─────────────────────────────────────────────────────────────── -->
+  <script>
+    const fileInput   = document.getElementById('file-input');
+    const uploadZone  = document.getElementById('upload-zone');
+    const previewWrap = document.getElementById('preview-wrap');
+    const previewImg  = document.getElementById('preview-img');
+    const previewName = document.getElementById('preview-name');
+    const analyzeBtn  = document.getElementById('analyze-btn');
+    const btnText     = document.getElementById('btn-text');
+    const btnSpinner  = document.getElementById('btn-spinner');
+    const resultCard  = document.getElementById('result-card');
+    const errorMsg    = document.getElementById('error-msg');
+
+    let selectedFile = null;
+
+    // ── Drag & Drop ──────────────────────────────────────────────────────
+    uploadZone.addEventListener('dragover',  e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+    uploadZone.addEventListener('dragleave', ()=> uploadZone.classList.remove('drag-over'));
+    uploadZone.addEventListener('drop', e => {
+      e.preventDefault();
+      uploadZone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) handleFile(file);
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) handleFile(fileInput.files[0]);
+    });
+
+    // ── Handle file selection ────────────────────────────────────────────
+    function handleFile(file) {
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = e => {
+        previewImg.src    = e.target.result;
+        previewName.textContent = file.name;
+        previewWrap.style.display = 'block';
+        uploadZone.style.display  = 'none';
+        analyzeBtn.disabled = false;
+        btnText.textContent = 'Analyze Retinal Image';
+        resultCard.style.display = 'none';
+        errorMsg.style.display   = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ── Reset ────────────────────────────────────────────────────────────
+    function resetUpload() {
+      selectedFile = null;
+      fileInput.value = '';
+      previewWrap.style.display = 'none';
+      uploadZone.style.display  = 'block';
+      analyzeBtn.disabled = true;
+      btnText.textContent = 'Select an image to analyze';
+      resultCard.style.display = 'none';
+      errorMsg.style.display   = 'none';
+    }
+
+    // ── Analyze ──────────────────────────────────────────────────────────
+    async function analyzeImage() {
+      if (!selectedFile) return;
+
+      // Loading state
+      btnText.style.display   = 'none';
+      btnSpinner.style.display = 'block';
+      analyzeBtn.disabled = true;
+      resultCard.style.display = 'none';
+      errorMsg.style.display   = 'none';
+
+      const formData = new FormData();
+      formData.append('image', selectedFile);
+
+      try {
+        const res  = await fetch('/predict', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+          throw new Error(data.error || 'Server error');
+        }
+
+        showResult(data);
+
+      } catch (err) {
+        errorMsg.textContent = '❌ ' + err.message;
+        errorMsg.style.display = 'block';
+      } finally {
+        btnText.style.display   = 'block';
+        btnSpinner.style.display = 'none';
+        analyzeBtn.disabled = false;
+        btnText.textContent = 'Analyze Again';
+      }
+    }
+
+    // ── Show result ──────────────────────────────────────────────────────
+    function showResult(data) {
+      const isNormal = data.result === 'Normal';
+
+      resultCard.className = isNormal ? 'normal' : 'dr';
+      resultCard.style.display = 'block';
+
+      document.getElementById('result-icon').textContent  = isNormal ? '✅' : '⚠️';
+      document.getElementById('result-label').textContent = isNormal ? 'No signs detected' : 'Condition detected';
+      document.getElementById('result-title').textContent = data.result;
+      document.getElementById('conf-pct').textContent     = data.confidence + '%';
+
+      // Animate confidence bar
+      const bar = document.getElementById('conf-bar');
+      bar.style.width = '0%';
+      setTimeout(() => { bar.style.width = data.confidence + '%'; }, 50);
+
+      // Note
+      const note = document.getElementById('result-note');
+      if (isNormal) {
+        note.innerHTML = '<strong>Result:</strong> No indicators of diabetic retinopathy were detected in this image. Regular annual eye exams are still recommended for diabetic patients.';
+      } else {
+        note.innerHTML = '<strong>Result:</strong> Potential signs of diabetic retinopathy have been detected. Please consult an ophthalmologist promptly for a comprehensive clinical evaluation.';
+      }
+
+      // Scroll to result
+      resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  </script>
+
+</body>
+</html>
